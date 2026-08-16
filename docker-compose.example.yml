@@ -1,0 +1,37 @@
+services:
+  badumsh:
+    image: ghcr.io/mathiazom/badumsh:latest
+    container_name: badumsh
+    restart: unless-stopped
+    environment:
+      CRON_SCHEDULE: "*/15 * * * *"
+      RUN_ON_START: "true"
+      TZ: "UTC"
+      # CONFIG_PATH: "/config/config.yml"
+
+    volumes:
+      - ./config.yml:/config/config.yml:ro
+      # Where dumps land on the host. Must match `destination:` in
+      # config.yml (container-side path, e.g. /backups).
+      - ./backups:/backups
+      # SSH credentials for reaching the origin server. The private key
+      # must already be authorized there and have no passphrase (or be
+      # unlocked via an agent you forward in some other way) - the
+      # container runs ssh non-interactively.
+      - ./ssh/id_ed25519:/root/.ssh/id_ed25519:ro
+      - ./ssh/known_hosts:/root/.ssh/known_hosts:ro
+
+    # Reports unhealthy if the cron scheduler process has died.
+    healthcheck:
+      test: ["CMD-SHELL", "ps | grep '[c]rond' || exit 1"]
+      interval: 5m
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+    # Bound log growth - this container can run indefinitely.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

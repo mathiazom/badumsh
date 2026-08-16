@@ -1,0 +1,6 @@
+.git
+*.md
+config.yml
+config*.yml
+backups/
+containertest/
