@@ -14,7 +14,7 @@
 //	badumsh -summary               # print latest-vs-previous report, exit
 //	badumsh -cleanup               # preview retention cleanup, exit
 //	badumsh -cleanup -yes          # actually delete old dumps, exit
-
+//	badumsh -validate               # parse+validate config only, exit
 package main
 
 import (
@@ -244,11 +244,12 @@ func (c *Config) validate() error {
 }
 
 const exampleConfig = `# badumsh configuration
+# Where dumps are stored on this machine.
 destination: 
 
 # SSH destination (must already work passwordless, e.g. via ssh-agent/keys),
 # same as "ssh $ssh_host ..." on the command line.
-ssh_host: 
+ssh_host: mike@arnold
 
 # How many of the most recent dumps to keep per container. Older ones are
 # deleted after each backup run (or via -cleanup).
@@ -727,7 +728,10 @@ func runBackups(cfg *Config, out io.Writer) ([]string, error) {
 		}
 
 		remoteCmd := fmt.Sprintf("docker exec %s pg_dumpall -U %s", c.Name, c.User)
-		cmd := exec.Command("ssh", cfg.SSHHost, remoteCmd)
+		cmd := exec.Command("ssh",
+			"-o", "BatchMode=yes", // never wait on a passphrase/host-key prompt in a headless/cron context
+			"-o", "ConnectTimeout=10",
+			cfg.SSHHost, remoteCmd)
 		cmd.Stdout = f
 		var stderr strings.Builder
 		cmd.Stderr = &stderr
@@ -1295,7 +1299,22 @@ func main() {
 	summaryFlag := flag.Bool("summary", false, "Print a non-interactive report, then exit")
 	cleanupFlag := flag.Bool("cleanup", false, "Preview (or apply, with -yes) retention cleanup, then exit")
 	yesFlag := flag.Bool("yes", false, "Actually delete files when used with -cleanup (default is a dry run)")
+	validateFlag := flag.Bool("validate", false, "Parse and validate the config file, then exit (does not touch the destination dir)")
 	flag.Parse()
+
+	if *validateFlag {
+		cfg, err := parseConfig(*configPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Could not read config %s: %v\n", *configPath, err)
+			os.Exit(1)
+		}
+		if err := cfg.validate(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println("Config OK")
+		return
+	}
 
 	if *initFlag {
 		if err := writeExampleConfig(*configPath); err != nil {
