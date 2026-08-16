@@ -37,11 +37,22 @@ if ! "$BIN" -validate -config "$CONFIG_PATH"; then
 	exit 1
 fi
 
-# SSH key material is normally bind-mounted read-only; tighten permissions
-# defensively since ssh refuses to use a key that's group/world readable.
-if [ -d /root/.ssh ]; then
-	chmod 700 /root/.ssh 2>/dev/null || true
-	find /root/.ssh -type f -exec chmod 600 {} \; 2>/dev/null || true
+# SSH material must be mounted somewhere OTHER than /root/.ssh directly
+# (default: /ssh-keys, read-only) and gets copied in here instead. This is
+# deliberate: OpenSSH refuses to use key/config files unless they're owned
+# by the running user with strict permissions, and a `:ro` bind mount can't
+# be chmod'd (or chown'd) in place - that attempt fails silently, which is
+# exactly what caused "Bad owner or permissions on /root/.ssh/config"
+# errors when files were bind-mounted straight into /root/.ssh. Copying
+# gives us fresh, root-owned files we can set correct permissions on,
+# without ever touching anything on the host.
+SSH_SOURCE_DIR="${SSH_SOURCE_DIR:-/ssh-keys}"
+if [ -d "$SSH_SOURCE_DIR" ]; then
+	mkdir -p /root/.ssh
+	find "$SSH_SOURCE_DIR" -maxdepth 1 -type f -exec cp {} /root/.ssh/ \;
+	chmod 700 /root/.ssh
+	find /root/.ssh -maxdepth 1 -type f -exec chmod 600 {} \;
+	log "Copied SSH material from $SSH_SOURCE_DIR into /root/.ssh"
 fi
 
 mkdir -p "$CRONTAB_DIR"

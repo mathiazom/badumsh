@@ -18,8 +18,10 @@ services:
       # must already be authorized there and have no passphrase (or be
       # unlocked via an agent you forward in some other way) - the
       # container runs ssh non-interactively.
-      - ./ssh/id_ed25519:/root/.ssh/id_ed25519:ro
-      - ./ssh/known_hosts:/root/.ssh/known_hosts:ro
+      - ./ssh/id_ed25519:/ssh-keys/id_ed25519:ro
+      - ./ssh/known_hosts:/ssh-keys/known_hosts:ro
+      # Optional: custom ssh config (Host aliases, ProxyJump, etc.)
+      # - ./ssh/config:/ssh-keys/config:ro
 
     # Reports unhealthy if the cron scheduler process has died.
     healthcheck:

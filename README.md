@@ -35,8 +35,8 @@ docker run -d --restart unless-stopped \
   -e CRON_SCHEDULE="*/15 * * * *" \
   -v $(pwd)/config.yml:/config/config.yml:ro \
   -v $(pwd)/backups:/backups \
-  -v ~/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro \
-  -v ~/.ssh/known_hosts:/root/.ssh/known_hosts:ro \
+  -v ~/.ssh/id_ed25519:/ssh-keys/id_ed25519:ro \
+  -v ~/.ssh/known_hosts:/ssh-keys/known_hosts:ro \
   badumsh
 ```
 
