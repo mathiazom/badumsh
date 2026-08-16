@@ -1109,7 +1109,7 @@ func runMenu(cfg *Config) {
 		}
 
 		clearScreen()
-		fmt.Printf("%s%sBackup Dump Inspector%s   %s%s%s\n\n", ansiBold, ansiCyan, ansiReset, ansiDim, cfg.Destination, ansiReset)
+		fmt.Printf("%s%sbadumsh%s   %s%s%s\n\n", ansiBold, ansiCyan, ansiReset, ansiDim, cfg.Destination, ansiReset)
 
 		for i, c := range containers {
 			dumps := byContainer[c]
