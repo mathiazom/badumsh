@@ -1,6 +1,6 @@
 # 💾 badumsh
 
-Docker database dump backup over SSH
+_**Ba**ckup Docker **d**atabase d**um**p over S**SH**!_
 
 Backs up `pg_dumpall` dumps over SSH, keeps the last N per container, and lets
 you browse/diff them from a simple TUI. Single Go binary, no dependencies.
