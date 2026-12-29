@@ -719,7 +719,8 @@ func runBackups(cfg *Config, out io.Writer) ([]string, error) {
 
 		fmt.Fprintf(out, "Backing up %s (user=%s) -> %s\n", c.Name, c.User, filename)
 
-		f, err := os.Create(path)
+		tmpPath := path + ".tmp"
+		f, err := os.Create(tmpPath)
 		if err != nil {
 			msg := fmt.Sprintf("%s: could not create output file: %v", c.Name, err)
 			fmt.Fprintf(out, "  FAILED to create output file: %v\n", err)
@@ -737,9 +738,17 @@ func runBackups(cfg *Config, out io.Writer) ([]string, error) {
 		cmd.Stderr = &stderr
 
 		err = cmd.Run()
-		f.Close()
+		// Rename only a complete dump, so a failed run keeps the one from earlier today.
+		closeErr := f.Close()
+		if err == nil {
+			err = closeErr
+		}
+		if err == nil {
+			err = os.Rename(tmpPath, path)
+		}
 
 		if err != nil {
+			os.Remove(tmpPath)
 			fmt.Fprintf(out, "  FAILED: %v\n", err)
 			msg := fmt.Sprintf("%s: backup command failed: %v", c.Name, err)
 			if stderr.Len() > 0 {
